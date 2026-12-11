@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ data extraction rules. Same as the legacy backup: only the
+    DataStore preferences file is worth shipping to a new device or to a
+    D2D (device-to-device) transfer.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="datastore/video_dl_settings.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="datastore/video_dl_settings.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

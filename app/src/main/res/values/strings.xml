@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Video Downloader</string>
+    <string name="screen_title">Video Downloader</string>
+    <string name="link_hint">Paste video link here</string>
+    <string name="paste">Paste</string>
+    <string name="download_video">Download Video</string>
+    <string name="auto_download_label">Auto download copied links</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="update_engine">Update engine</string>
+    <string name="fetching">Fetching info…</string>
+    <string name="downloading">Downloading…</string>
+    <string name="saving">Saving…</string>
+    <string name="saved_to">Saved to</string>
+    <string name="saved_location_hint">Videos are saved in Download/Download Videos</string>
+</resources>

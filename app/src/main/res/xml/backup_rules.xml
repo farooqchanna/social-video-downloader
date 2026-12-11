@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Rules for the legacy backup mechanism (Android < 12). The DataStore
+    preferences file (which holds the Auto-download switch + last handled
+    link) is the only user setting worth carrying across installs; the
+    cache dir is recreated automatically.
+-->
+<full-backup-content>
+    <include domain="file" path="datastore/video_dl_settings.preferences_pb" />
+</full-backup-content>
