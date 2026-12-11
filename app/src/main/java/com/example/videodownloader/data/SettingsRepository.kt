@@ -21,7 +21,7 @@ private val Context.dataStore by preferencesDataStore(name = "video_dl_settings"
  *
  * Backed by DataStore Preferences, as the tech stack table requires.
  */
-class SettingsRepository(private context: Context) {
+class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val AUTO_DOWNLOAD = booleanPreferencesKey("auto_download_copied_links")
