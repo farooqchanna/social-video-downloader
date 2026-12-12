@@ -391,7 +391,7 @@ object DownloadRepository {
         firstRes.getOrNull()?.let { return it to null }
         lastErr = firstRes.exceptionOrNull()
         if (cancelledByUser || lastErr is YoutubeDL.CanceledException) {
-            throw YoutubeDL.CanceledException("Cancelled")
+            throw (lastErr as? YoutubeDL.CanceledException) ?: YoutubeDL.CanceledException()
         }
 
         // Attempt 2: if merged format failed (e.g. FFmpeg / codec / container mismatch), retry single-stream.
@@ -411,7 +411,7 @@ object DownloadRepository {
             singleRes.getOrNull()?.let { return it to null }
             lastErr = singleRes.exceptionOrNull()
             if (cancelledByUser || lastErr is YoutubeDL.CanceledException) {
-                throw YoutubeDL.CanceledException("Cancelled")
+                throw (lastErr as? YoutubeDL.CanceledException) ?: YoutubeDL.CanceledException()
             }
         }
 
@@ -438,7 +438,7 @@ object DownloadRepository {
                     retryRes.getOrNull()?.let { return it to null }
                     lastErr = retryRes.exceptionOrNull()
                     if (cancelledByUser || lastErr is YoutubeDL.CanceledException) {
-                        throw YoutubeDL.CanceledException("Cancelled")
+                        throw (lastErr as? YoutubeDL.CanceledException) ?: YoutubeDL.CanceledException()
                     }
                 }
             }

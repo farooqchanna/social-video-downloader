@@ -31,7 +31,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.VideoDownloader"
-        android:extractNativeLibs="true"
         android:usesCleartextTraffic="true"
         tools:targetApi="36">
 
