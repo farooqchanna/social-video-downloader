@@ -22,6 +22,7 @@ object NetworkUtil {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
     }
 }

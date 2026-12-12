@@ -51,6 +51,9 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
     private val _engineMessage = MutableStateFlow<String?>(null)
     val engineMessage: StateFlow<String?> = _engineMessage.asStateFlow()
 
+    val engineVersion: StateFlow<String> = DownloadRepository.engineVersion
+    val isUpdatingEngine: StateFlow<Boolean> = DownloadRepository.isUpdatingEngine
+
     val downloadState: StateFlow<DownloadState> =
         combine(DownloadRepository.state, _localError) { repo, localErr ->
             // A local validation error only shows when the engine itself is
@@ -115,7 +118,12 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         }
         // Hand off to the foreground service so the download survives the
         // user leaving the app.
-        DownloadService.start(appContext, url)
+        DownloadService.start(appContext, LinkValidator.normalizeUrl(url))
+    }
+
+    fun retryDownload() {
+        clearTerminalState()
+        downloadVideo()
     }
 
     fun cancelDownload() {
@@ -133,6 +141,7 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun updateEngine() {
+        if (DownloadRepository.isUpdatingEngine.value) return
         viewModelScope.launch {
             val msg = DownloadRepository.updateEngine(appContext)
             _engineMessage.value = msg
@@ -150,17 +159,24 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
      */
     fun onClipboardLink(link: String) {
         if (!LinkValidator.isSupportedUrl(link)) return
+        val normalized = LinkValidator.normalizeUrl(link)
         viewModelScope.launch {
             val last = settings.lastHandledLink.first()
-            if (last == link) return@launch
-            settings.setLastHandledLink(link)
+            if (last == normalized || last == link) return@launch
 
             _localError.value = null
-            _urlText.value = link
+            _urlText.value = normalized
 
             val auto = settings.autoDownload.first()
             if (auto && !DownloadRepository.isBusy()) {
-                DownloadService.start(appContext, link)
+                if (!NetworkUtil.isOnline(appContext)) {
+                    _localError.value = DownloadError.NoInternet.message
+                    return@launch
+                }
+                settings.setLastHandledLink(normalized)
+                DownloadService.start(appContext, normalized)
+            } else {
+                settings.setLastHandledLink(normalized)
             }
         }
     }

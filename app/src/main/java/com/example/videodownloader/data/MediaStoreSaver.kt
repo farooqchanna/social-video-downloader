@@ -40,14 +40,15 @@ object MediaStoreSaver {
         source: File,
         displayName: String = source.name,
     ): String? {
-        if (!source.exists()) {
-            Log.w(TAG, "source file does not exist: ${source.absolutePath}")
+        if (!source.exists() || source.length() == 0L) {
+            Log.w(TAG, "source file missing or empty: ${source.absolutePath}")
             return null
         }
+        val cleanName = sanitizeFileName(displayName)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveViaMediaStore(context, source, displayName)
+            saveViaMediaStore(context, source, cleanName)
         } else {
-            saveViaLegacyStorage(source, displayName)
+            saveViaLegacyStorage(context, source, cleanName)
         }
     }
 
@@ -93,30 +94,61 @@ object MediaStoreSaver {
 
     // --- Android 8–9 -----------------------------------------------------
 
-    private fun saveViaLegacyStorage(source: File, displayName: String): String? {
+    private fun saveViaLegacyStorage(
+        context: Context,
+        source: File,
+        displayName: String,
+    ): String? {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val folder = File(downloads, "Download Videos")
         if (!folder.exists() && !folder.mkdirs()) {
             Log.e(TAG, "Could not create ${folder.absolutePath}")
             return null
         }
-        val target = File(folder, displayName)
+        val target = uniqueTargetFile(folder, displayName)
         return try {
-            source.inputStream().use { it.copyTo(target.outputStream()) }
-            // Notify the gallery / file manager on this thread.
+            source.inputStream().use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
             MediaScannerConnection.scanFile(
-                null,
+                context.applicationContext,
                 arrayOf(target.absolutePath),
-                arrayOf(guessMime(displayName)),
+                arrayOf(guessMime(target.name)),
             ) { _, _ -> /* fire-and-forget */ }
-            displayName
+            target.name
         } catch (e: IOException) {
             Log.e(TAG, "Failed to copy ${source.absolutePath} -> ${target.absolutePath}: ${e.message}")
             null
         }
     }
 
-    private fun guessMime(name: String): String =
-        if (name.endsWith(".mp4", ignoreCase = true)) "video/mp4"
-        else "application/octet-stream"
+    private fun uniqueTargetFile(folder: File, displayName: String): File {
+        var candidate = File(folder, displayName)
+        if (!candidate.exists()) return candidate
+        val dot = displayName.lastIndexOf('.')
+        val stem = if (dot > 0) displayName.substring(0, dot) else displayName
+        val ext = if (dot > 0) displayName.substring(dot) else ""
+        var index = 1
+        while (candidate.exists()) {
+            candidate = File(folder, "${stem}_$index$ext")
+            index++
+        }
+        return candidate
+    }
+
+    private fun sanitizeFileName(raw: String): String {
+        val cleaned = raw.replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
+        return cleaned.ifBlank { "video_${System.currentTimeMillis()}.mp4" }
+    }
+
+    private fun guessMime(name: String): String = when {
+        name.endsWith(".mp4", ignoreCase = true) -> "video/mp4"
+        name.endsWith(".m4v", ignoreCase = true) -> "video/x-m4v"
+        name.endsWith(".webm", ignoreCase = true) -> "video/webm"
+        name.endsWith(".mkv", ignoreCase = true) -> "video/x-matroska"
+        name.endsWith(".mov", ignoreCase = true) -> "video/quicktime"
+        name.endsWith(".3gp", ignoreCase = true) -> "video/3gpp"
+        name.endsWith(".m4a", ignoreCase = true) -> "audio/mp4"
+        else -> "video/mp4"
+    }
 }

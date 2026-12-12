@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,7 @@ class SettingsRepository(private val context: Context) {
         val AUTO_DOWNLOAD = booleanPreferencesKey("auto_download_copied_links")
         val LAST_HANDLED_LINK = stringPreferencesKey("last_handled_link")
         val LAST_ENGINE_UPDATE = stringPreferencesKey("last_engine_update_iso")
+        val LAST_ENGINE_UPDATE_MS = longPreferencesKey("last_engine_update_epoch_ms")
     }
 
     /** Default ON per blueprint F2. */
@@ -50,6 +52,16 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun markEngineUpdateNow(isoTimestamp: String) {
         context.dataStore.edit { it[Keys.LAST_ENGINE_UPDATE] = isoTimestamp }
+    }
+
+    val lastEngineUpdateEpochMs: Flow<Long> =
+        context.dataStore.data.map { it[Keys.LAST_ENGINE_UPDATE_MS] ?: 0L }
+
+    suspend fun markEngineUpdateEpochMs(epochMs: Long = System.currentTimeMillis()) {
+        context.dataStore.edit {
+            it[Keys.LAST_ENGINE_UPDATE_MS] = epochMs
+            it[Keys.LAST_ENGINE_UPDATE] = epochMs.toString()
+        }
     }
 
     /** Exposed for tests / inspection. */

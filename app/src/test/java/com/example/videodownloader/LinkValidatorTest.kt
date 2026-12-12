@@ -173,6 +173,22 @@ class LinkValidatorTest {
         )
     }
 
+    @Test fun normalizeUrl_prepends_https_when_missing() {
+        assertEquals("https://vm.tiktok.com/Z123/", LinkValidator.normalizeUrl("vm.tiktok.com/Z123/"))
+        assertEquals("https://x.com/u/status/1", LinkValidator.normalizeUrl("  https://x.com/u/status/1 "))
+        assertEquals("http://fb.watch/abc", LinkValidator.normalizeUrl("http://fb.watch/abc"))
+    }
+
+    @Test fun detectPlatform_maps_all_supported_hosts() {
+        assertEquals(LinkValidator.Platform.FACEBOOK, LinkValidator.detectPlatform("https://fb.watch/abc"))
+        assertEquals(LinkValidator.Platform.FACEBOOK, LinkValidator.detectPlatform("https://m.facebook.com/reel/1"))
+        assertEquals(LinkValidator.Platform.TWITTER, LinkValidator.detectPlatform("https://x.com/u/status/1"))
+        assertEquals(LinkValidator.Platform.TWITTER, LinkValidator.detectPlatform("https://twitter.com/u/status/1"))
+        assertEquals(LinkValidator.Platform.INSTAGRAM, LinkValidator.detectPlatform("https://www.instagram.com/reel/Cxyz/"))
+        assertEquals(LinkValidator.Platform.TIKTOK, LinkValidator.detectPlatform("https://vt.tiktok.com/Z123/"))
+        assertEquals(LinkValidator.Platform.OTHER, LinkValidator.detectPlatform("https://example.com/v"))
+    }
+
     // ------------------------------------------------------------------ //
     // Helpers                                                             //
     // ------------------------------------------------------------------ //

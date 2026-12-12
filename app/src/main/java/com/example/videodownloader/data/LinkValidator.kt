@@ -20,6 +20,14 @@ import java.util.Locale
  */
 object LinkValidator {
 
+    enum class Platform {
+        FACEBOOK,
+        TWITTER,
+        INSTAGRAM,
+        TIKTOK,
+        OTHER,
+    }
+
     private val SUPPORTED_SUFFIXES = listOf(
         "facebook.com",
         "fb.watch",
@@ -114,6 +122,29 @@ object LinkValidator {
     fun firstSupportedUrl(text: String?): String? {
         val raw = extractUrl(text) ?: return null
         return if (isSupportedUrl(raw)) raw else null
+    }
+
+    /** Ensures bare links like `vm.tiktok.com/abc` get an `https://` scheme. */
+    fun normalizeUrl(url: String): String {
+        val trimmed = url.trim()
+        return if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            trimmed
+        } else {
+            "https://$trimmed"
+        }
+    }
+
+    fun detectPlatform(url: String?): Platform {
+        val host = parseHost(url) ?: return Platform.OTHER
+        return when {
+            hostMatches(host, "facebook.com") || hostMatches(host, "fb.watch") -> Platform.FACEBOOK
+            hostMatches(host, "twitter.com") || hostMatches(host, "x.com") -> Platform.TWITTER
+            hostMatches(host, "instagram.com") -> Platform.INSTAGRAM
+            hostMatches(host, "tiktok.com") -> Platform.TIKTOK
+            else -> Platform.OTHER
+        }
     }
 
     private fun hostMatches(host: String, suffix: String): Boolean {

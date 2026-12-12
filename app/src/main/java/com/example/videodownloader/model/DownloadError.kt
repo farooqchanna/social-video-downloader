@@ -14,12 +14,15 @@ enum class DownloadError(val message: String) {
     NoInternet("No internet connection"),
     PrivateOrLogin("This video is private or needs a login"),
     NoVideo("No video found at this link"),
+    RateLimited("Too many requests — please wait a moment and try again"),
     StorageFull("Not enough storage space"),
+    EngineInitFailed("Download engine failed to start — tap Update engine or restart"),
     Cancelled("Download cancelled"),
-    Generic("Download failed. Update the engine and try again"),
+    Generic("Download failed. Try updating the engine or check the link"),
     ;
 
-    fun toState(): DownloadState.Error = DownloadState.Error(message)
+    fun toState(details: String? = null): DownloadState.Error =
+        DownloadState.Error(message = message, details = details)
 }
 
 /**
@@ -33,25 +36,52 @@ enum class DownloadError(val message: String) {
 fun Throwable.toDownloadError(): DownloadError {
     val text = (message ?: "").lowercase()
     return when {
-        // network / DNS
+        // cancelled — short-circuit so the UI returns to Idle, not Error.
+        this is InterruptedException ||
+            text.contains("interrupted") ||
+            text.contains("canceled") ||
+            text.contains("cancelled") -> DownloadError.Cancelled
+
+        // engine init / binary execution failure
+        text.contains("not initialized") ||
+            text.contains("cannot run program") ||
+            text.contains("permission denied") ||
+            text.contains("no such file or directory") ||
+            text.contains("cannot link executable") -> DownloadError.EngineInitFailed
+
+        // rate limiting
+        text.contains("http error 429") ||
+            text.contains("too many requests") ||
+            text.contains("rate limit") -> DownloadError.RateLimited
+
+        // network / DNS / timeouts
         text.contains("no connection") ||
             text.contains("unable to resolve") ||
+            text.contains("unknownhost") ||
             text.contains("connection refused") ||
+            text.contains("connection reset") ||
             text.contains("connection timed out") ||
+            text.contains("timed out") ||
+            text.contains("sockettimeout") ||
             text.contains("network is unreachable") ||
             text.contains("errno -2") ||
-            text.contains("errno 110") -> DownloadError.NoInternet
+            text.contains("errno 110") ||
+            text.contains("failed to connect") -> DownloadError.NoInternet
 
         // login wall / private
         text.contains("login required") ||
             text.contains("log in") ||
             text.contains("private video") ||
-            text.contains("login") && text.contains("required") -> DownloadError.PrivateOrLogin
+            text.contains("sign in") ||
+            text.contains("cookies") && text.contains("required") ||
+            text.contains("requested content is not available") && text.contains("rate-limit") -> DownloadError.PrivateOrLogin
 
         // no usable video format
         text.contains("no video formats") ||
             text.contains("requested format is not available") ||
-            text.contains("no video") -> DownloadError.NoVideo
+            text.contains("no video") ||
+            text.contains("unsupported url") ||
+            text.contains("does not contain a video") -> DownloadError.NoVideo
 
         // storage
         text.contains("nospace") ||
@@ -59,13 +89,21 @@ fun Throwable.toDownloadError(): DownloadError {
             text.contains("disk full") ||
             text.contains("enospc") -> DownloadError.StorageFull
 
-        // cancelled — short-circuit so the UI returns to Idle, not Error.
-        this is InterruptedException ||
-            text.contains("interrupted") ||
-            text.contains("cancel") -> DownloadError.Cancelled
-
         else -> DownloadError.Generic
     }
+}
+
+/**
+ * Extracts a concise, human-readable technical summary from an engine
+ * error message (picking the `ERROR:` line when yt-dlp emits verbose logs).
+ */
+fun Throwable.conciseDetail(): String? {
+    val raw = message?.trim().orEmpty()
+    if (raw.isEmpty()) return this::class.java.simpleName
+    val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val errorLine = lines.lastOrNull { it.startsWith("ERROR:", ignoreCase = true) }
+    val picked = errorLine ?: lines.lastOrNull() ?: raw
+    return picked.take(280)
 }
 
 /** Convenience so the repository can log the technical cause next to the friendly message. */

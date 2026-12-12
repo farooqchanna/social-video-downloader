@@ -3,15 +3,11 @@ package com.example.videodownloader
 import android.app.Application
 import android.util.Log
 import com.example.videodownloader.data.DownloadRepository
-import com.yausername.youtubedl_android.YoutubeDL
 
 /**
  * Application entry point. We initialise the yt-dlp + FFmpeg engines here,
- * once, off the main thread (blueprint: "Call YoutubeDL.getInstance().init
- * and FFmpeg.getInstance().init once, off the main thread").
- *
- * The version string is logged so a developer running Step 4 of the build
- * can confirm the engine is alive: `adb logcat | grep DownloadRepository`.
+ * once, off the main thread; [DownloadRepository.ensureInitialized] ensures any
+ * download or update awaits completion cleanly.
  */
 class VideoDownloaderApp : Application() {
 

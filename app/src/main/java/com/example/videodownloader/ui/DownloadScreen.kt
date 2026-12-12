@@ -57,6 +57,8 @@ fun DownloadScreen(viewModel: DownloadViewModel) {
     val urlText by viewModel.urlText.collectAsStateWithLifecycle()
     val autoDownload by viewModel.autoDownload.collectAsStateWithLifecycle()
     val state by viewModel.downloadState.collectAsStateWithLifecycle()
+    val engineVersion by viewModel.engineVersion.collectAsStateWithLifecycle()
+    val isUpdatingEngine by viewModel.isUpdatingEngine.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -76,7 +78,15 @@ fun DownloadScreen(viewModel: DownloadViewModel) {
                         onDismissRequest = { menuOpen = false },
                     ) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.update_engine)) },
+                            text = {
+                                val label = if (isUpdatingEngine) {
+                                    stringResource(R.string.updating_engine)
+                                } else {
+                                    "${stringResource(R.string.update_engine)} ($engineVersion)"
+                                }
+                                Text(label)
+                            },
+                            enabled = !isUpdatingEngine && !busy,
                             onClick = {
                                 menuOpen = false
                                 viewModel.updateEngine()
@@ -102,6 +112,20 @@ fun DownloadScreen(viewModel: DownloadViewModel) {
                 text = stringResource(R.string.screen_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
+
+            if (isUpdatingEngine) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.updating_engine),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            }
 
             OutlinedTextField(
                 value = urlText,
@@ -194,6 +218,8 @@ fun DownloadScreen(viewModel: DownloadViewModel) {
 
                 is DownloadState.Error -> ErrorRow(
                     message = s.message,
+                    details = s.details,
+                    onRetry = viewModel::retryDownload,
                     onDismiss = viewModel::clearTerminalState,
                 )
             }
@@ -291,7 +317,14 @@ private fun SuccessRow(displayName: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ErrorRow(message: String, onDismiss: () -> Unit) {
+private fun ErrorRow(
+    message: String,
+    details: String?,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var showDetails by remember(message, details) { mutableStateOf(false) }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -311,7 +344,29 @@ private fun ErrorRow(message: String, onDismiss: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
         }
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        if (showDetails && !details.isNullOrBlank()) {
+            Text(
+                text = details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            if (!details.isNullOrBlank()) {
+                TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(
+                        stringResource(
+                            if (showDetails) R.string.hide_details else R.string.show_details,
+                        ),
+                    )
+                }
+            }
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.retry))
+            }
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.dismiss))
             }

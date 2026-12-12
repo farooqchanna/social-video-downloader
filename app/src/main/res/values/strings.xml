@@ -6,9 +6,13 @@
     <string name="download_video">Download Video</string>
     <string name="auto_download_label">Auto download copied links</string>
     <string name="cancel">Cancel</string>
+    <string name="retry">Retry</string>
     <string name="done">Done</string>
     <string name="dismiss">Dismiss</string>
+    <string name="show_details">Show details</string>
+    <string name="hide_details">Hide details</string>
     <string name="update_engine">Update engine</string>
+    <string name="updating_engine">Updating engine…</string>
     <string name="fetching">Fetching info…</string>
     <string name="downloading">Downloading…</string>
     <string name="saving">Saving…</string>

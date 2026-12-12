@@ -58,6 +58,11 @@ class DownloadService : Service() {
             return START_NOT_STICKY
         }
 
+        if (DownloadRepository.isBusy()) {
+            Log.w(TAG, "Service already running a download; ignoring duplicate start")
+            return START_NOT_STICKY
+        }
+
         startForegroundWithType(buildNotification("Starting…", 0))
         DownloadRepository.startDownload(applicationContext, url)
 
@@ -72,10 +77,17 @@ class DownloadService : Service() {
 
     private fun handleState(state: DownloadState) {
         when (state) {
-            is DownloadState.Idle,
-            is DownloadState.Success,
+            is DownloadState.Idle -> {
+                stopForegroundCompat()
+                stopSelf()
+            }
+            is DownloadState.Success -> {
+                postResultNotification("Saved to ${state.relativePath}/${state.displayName}")
+                stopForegroundCompat()
+                stopSelf()
+            }
             is DownloadState.Error -> {
-                updateNotification(state)
+                postResultNotification(state.message)
                 stopForegroundCompat()
                 stopSelf()
             }
@@ -86,6 +98,28 @@ class DownloadService : Service() {
             is DownloadState.Saving ->
                 updateNotification(state)
         }
+    }
+
+    private fun postResultNotification(text: String) {
+        ensureChannel()
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        val openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setOngoing(false)
+            .setContentIntent(openIntent)
+            .build()
+        runCatching { nm.notify(RESULT_NOTIF_ID, notification) }
+            .onFailure { Log.w(TAG, "result notify failed: ${it.message}") }
     }
 
     // --- Notification -----------------------------------------------------
@@ -177,6 +211,7 @@ class DownloadService : Service() {
         private const val TAG = "DownloadService"
         private const val CHANNEL_ID = "video_dl_downloads"
         private const val NOTIF_ID = 4242
+        private const val RESULT_NOTIF_ID = 4243
         const val EXTRA_URL = "extra_url"
         const val ACTION_CANCEL = "com.example.videodownloader.CANCEL"
 

@@ -33,8 +33,11 @@ sealed interface DownloadState {
     /** Final file path inside the user-visible Downloads tree. */
     data class Success(val displayName: String, val relativePath: String) : DownloadState
 
-    /** A user-facing error, already mapped by [DownloadError.toState]. */
-    data class Error(val message: String) : DownloadState
+    /** A user-facing error, already mapped by [DownloadError.toState], with optional technical details. */
+    data class Error(
+        val message: String,
+        val details: String? = null,
+    ) : DownloadState
 }
 
 /** True for any state where a download is in flight (Fetching / Downloading / Saving). */
