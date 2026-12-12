@@ -44,6 +44,7 @@ fun Throwable.toDownloadError(): DownloadError {
 
         // engine init / binary execution failure
         text.contains("not initialized") ||
+            text.contains("not been initialized") ||
             text.contains("cannot run program") ||
             text.contains("permission denied") ||
             text.contains("no such file or directory") ||
